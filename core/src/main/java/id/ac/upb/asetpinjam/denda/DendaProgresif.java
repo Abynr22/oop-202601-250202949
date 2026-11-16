@@ -14,12 +14,12 @@ public class DendaProgresif implements AturanDenda {
     private static final int PERSEN_TAMBAHAN = 10;  
     
 @Override
-public long hitung(Aset aset, int hari) {
-    long flat = aset.hitungDenda(hari);   // validasi hari negatif tetap dari Aset
-    if (hari <= 0) {
+public long hitung(Aset aset, int hariTerlambat) {
+    long flat = aset.hitungDenda(hariTerlambat);   // validasi hari negatif tetap dari Aset
+    if (hariTerlambat <= 0) {
         return 0;
     }
-    long hariLewat = Math.max(0, hari - BATAS_HARI);
+    long hariLewat = Math.max(0, hariTerlambat - BATAS_HARI);
     return flat + (flat * hariLewat * PERSEN_TAMBAHAN) / 100;
 }
     }

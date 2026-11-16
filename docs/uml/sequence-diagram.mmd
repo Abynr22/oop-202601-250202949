@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor P as Pengguna
+    participant PM as baru : Peminjaman
+    participant J as jadwal : JadwalPeminjaman
+    participant A as aset : Aset
+
+    P->>PM: new Peminjaman(id, peminjam, aset, mulai, selesai)
+    Note right of PM: Konstruktor menolak data null dan selesai yang tidak setelah mulai
+    PM-->>P: baru (status DIAJUKAN)
+
+    P->>J: ajukan(baru)
+    J->>J: bentrok(baru)
+    Note right of J: Hanya membandingkan peminjaman pada aset yang sama. 11:00 menempel 11:00 tidak bentrok (A-01)
+
+    alt skenario bentrok
+        J-->>P: throw PeminjamanBentrokException
+    else tidak bentrok
+        J->>PM: getAset()
+        PM-->>J: aset
+        J->>A: getJenis()
+        A-->>J: jenis
+        alt laptop dan kuota habis
+            J-->>P: throw KuotaHabisException
+        else skenario sukses
+            J->>J: tambah(baru)
+            J-->>P: selesai (peminjaman tercatat di jadwal)
+        end
+    end
