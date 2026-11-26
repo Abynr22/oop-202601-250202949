@@ -38,6 +38,12 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: DendaProgresif.hitung (BATAS_HARI = 7, PERSEN_TAMBAHAN = 10).
 - Tes yang membuktikan: Minggu05AbstraksiTest.dendaProgresifMemenuhiSyaratMinimal
 
+## A-04: struktur data internal jadwal (minggu 7)
+- Pertanyaan: Apakah jadwal cukup memakai satu `List`, atau perlu ditambah `Map` atau `Set`?
+- Keputusan: Cukup satu `List<Peminjaman>` (`daftar`). `Map` hanya dibuat sementara di dalam `perAset()`.
+- Alasan: Jumlah peminjaman di memori kecil, urutan penambahan berguna, dan semua operasi minggu 7 (bentrok, urut, kelompok, hapus) cukup dengan satu kali penelusuran. `Set` tidak dipakai karena tidak ada kebutuhan membuang duplikat. Bila data membesar, bentrok bisa dipercepat dengan `Map<String, List<Peminjaman>>` per aset.
+- Dampak ke kode: Field `JadwalPeminjaman.daftar` tetap `List`.
+- Tes yang membuktikan: Minggu07JadwalTest.tumpangTindihSebagianBentrok, terpisahJauhTidakBentrok, jadwalKosongTidakBentrok
 
 
 ## Asumsi lain

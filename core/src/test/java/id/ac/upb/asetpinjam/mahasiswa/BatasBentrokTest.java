@@ -1,6 +1,13 @@
 package id.ac.upb.asetpinjam.mahasiswa;
 
-import org.junit.jupiter.api.Disabled;
+import static id.ac.upb.asetpinjam.TestSupport.pinjam;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import id.ac.upb.asetpinjam.TestSupport;
+import id.ac.upb.asetpinjam.config.Varian;
+import id.ac.upb.asetpinjam.jadwal.JadwalPeminjaman;
+import id.ac.upb.asetpinjam.model.Peminjaman;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -14,10 +21,39 @@ import org.junit.jupiter.api.Test;
  */
 class BatasBentrokTest {
 
+    private JadwalPeminjaman jadwal;
+
+    @BeforeEach
+    void siapkan() {
+        jadwal = new JadwalPeminjaman(Varian.aktif().kuotaLaptop);
+    }
+    
     @Test
-    @Disabled("Isi dengan keputusan Anda tentang batas waktu bentrok")
     void selesaiSamaDenganMulai() {
-        // TODO: buat dua peminjaman pada aset yang sama, satu selesai tepat saat yang lain mulai,
-        // lalu nyatakan hasil yang Anda putuskan dengan assertThat(...).
+        jadwal.tambah(pinjam("1", TestSupport.peminjam("P1"), TestSupport.ruang("R-1"), 9, 11));
+        Peminjaman baru = pinjam("2", TestSupport.peminjam("P2"), TestSupport.ruang("R-1"), 11, 13);
+        assertThat(jadwal.bentrok(baru)).isFalse();
+    }
+
+    @Test
+    void mulaiSamaDenganSelesaiLama() {
+        jadwal.tambah(pinjam("1", TestSupport.peminjam("P1"), TestSupport.ruang("R-1"), 11, 13));
+        Peminjaman baru = pinjam("2", TestSupport.peminjam("P2"), TestSupport.ruang("R-1"), 9, 11);
+        assertThat(jadwal.bentrok(baru)).isFalse();
+    }
+
+    @Test
+    void beririsSatuMenitTetapBentrok() {
+        jadwal.tambah(pinjam("1", TestSupport.peminjam("P1"), TestSupport.ruang("R-1"), 9, 11));
+        Peminjaman baru = new Peminjaman("2", TestSupport.peminjam("P2"), TestSupport.ruang("R-1"),
+                TestSupport.jam(10).plusMinutes(59), TestSupport.jam(13));
+        assertThat(jadwal.bentrok(baru)).isTrue();
+    }
+
+    @Test
+    void rentangIdentikBentrok() {
+        jadwal.tambah(pinjam("1", TestSupport.peminjam("P1"), TestSupport.ruang("R-1"), 9, 11));
+        Peminjaman baru = pinjam("2", TestSupport.peminjam("P2"), TestSupport.ruang("R-1"), 9, 11);
+        assertThat(jadwal.bentrok(baru)).isTrue();
     }
 }
