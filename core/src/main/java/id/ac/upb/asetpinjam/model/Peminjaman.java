@@ -1,5 +1,6 @@
 package id.ac.upb.asetpinjam.model;
 
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 import java.time.LocalDateTime;
 
 /**
@@ -59,10 +60,20 @@ public class Peminjaman {
     }
 
     /**
-     * TODO minggu 9: pindahkan ke status baru hanya jika perpindahan sah menurut
-     * docs/aturan-bisnis.md. Jika tidak sah, lempar StatusTidakSahException (dengan pesan jelas).
+     * Minggu 9: pindah ke status baru hanya jika perpindahan sah menurut docs/aturan-bisnis.md.
+     * Jika tidak sah, StatusTidakSahException dilempar SEBELUM status diubah, sehingga objek tetap konsisten.
      */
     public void ubahStatus(StatusPeminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: Peminjaman.ubahStatus");
+        boolean sah = switch (status) {
+            case DIAJUKAN -> baru == StatusPeminjaman.DISETUJUI || baru == StatusPeminjaman.DITOLAK;
+            case DISETUJUI -> baru == StatusPeminjaman.DIPINJAM || baru == StatusPeminjaman.DIBATALKAN;
+            case DIPINJAM -> baru == StatusPeminjaman.DIKEMBALIKAN || baru == StatusPeminjaman.TERLAMBAT;
+            case TERLAMBAT -> baru == StatusPeminjaman.DIKEMBALIKAN;
+            case DITOLAK, DIBATALKAN, DIKEMBALIKAN -> false;
+        };
+        if (!sah) {
+            throw new StatusTidakSahException(status, baru);
+        }
+        this.status = baru;
     }
 }

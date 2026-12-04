@@ -16,22 +16,25 @@ Format tiap entri:
 
 ## Aturan ambigu dari docs/aturan-bisnis.md
 
-Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
+Aturan ambigu lain dijawab setelah fiturnya dikerjakan di minggu berikutnya (bersama tes di folder mahasiswa/).
+
 ## A-01: batas waktu bentrok
 - Pertanyaan: 09:00-11:00 dan 11:00-13:00 pada aset yang sama bentrok atau tidak?
-- Keputusan: Tidak bentrok. 
-- Alasan: Aset dikembalikan tepat pukul 11:00, jadi peminjam berikutnya wajar langsung memakainya pada 11:00. Aturan pasti nomor 4 hanya menyebut rentang yang "jelas tumpang tindih", dan dua rentang yang hanya bersentuhan di satu titik waktu tidak tumpang tindih. 
-- Dampak ke kode: Pemeriksaan bentrok di `JadwalPeminjaman` memakai pembanding `<` (bukan `<=`). Aset yang berbeda tidak pernah dibandingkan.
-- Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai` (folder mahasiswa/, hapus `@Disabled` setelah diisi).
+- Keputusan: Tidak bentrok. Rentang waktu dianggap setengah terbuka: waktu mulai termasuk, waktu selesai tidak termasuk.
+- Alasan: Aset dikembalikan tepat pukul 11:00, jadi peminjam berikutnya wajar langsung memakainya pada 11:00. Aturan pasti nomor 4 hanya menyebut rentang yang "jelas tumpang tindih", dan dua rentang yang hanya bersentuhan di satu titik waktu tidak tumpang tindih.
+- Dampak ke kode: Pemeriksaan bentrok di `JadwalPeminjaman.bentrok` memakai pembanding `<` (bukan `<=`): `mulaiBaru < selesaiLama && mulaiLama < selesaiBaru`. Aset yang berbeda tidak pernah dibandingkan.
+- Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai`, `BatasBentrokTest.mulaiSamaDenganSelesaiLama`, `BatasBentrokTest.beririsSatuMenitTetapBentrok`
 
-## A-02: kode tetap, tanpa setter
+## Asumsi lain
+
+## A-02: kode tetap, tanpa setter (minggu 2)
 - Pertanyaan: Bolehkah kode aset diubah setelah objek dibuat?
 - Keputusan: Tidak.
 - Alasan: Kode adalah identitas aset. Kalau identitas berubah, referensi dari peminjaman dan katalog bisa menunjuk ke aset yang salah.
-- Dampak ke kode: Aset.kode (`final`), tidak ada `setKode`.
+- Dampak ke kode: Aset.kode (`private final`), tidak ada `setKode`.
 - Tes yang membuktikan: Minggu02AsetTest.semuaFieldPrivatDanKodeTidakBisaDiubah
 
-## A-03: rumus denda progresif
+## A-03: rumus denda progresif (minggu 5)
 - Pertanyaan: Bagaimana denda bertambah bila makin lama terlambat?
 - Keputusan: Sampai hari ke-7 sama dengan flat. Setelah itu denda = flat + 10% x flat x (hari - 7). 0 hari = 0.
 - Alasan: Ada toleransi seminggu, lalu denda naik bertahap dan mudah diprediksi. Rumus memenuhi syarat tes: tidak pernah di bawah flat, tidak turun saat hari bertambah, dan pada hari ke-30 lebih mahal dari flat (flat > 0 karena tarif varian 6.000).
@@ -45,7 +48,72 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: Field `JadwalPeminjaman.daftar` tetap `List`.
 - Tes yang membuktikan: Minggu07JadwalTest.tumpangTindihSebagianBentrok, terpisahJauhTidakBentrok, jadwalKosongTidakBentrok
 
+## A-05: kode dan nama tidak dinormalisasi (minggu 2)
+- Pertanyaan: Apakah kode dan nama dirapikan (trim, huruf besar) saat disimpan?
+- Keputusan: Tidak. Nilainya disimpan persis seperti yang dimasukkan. Yang ditolak hanya null atau kosong/spasi saja (IllegalArgumentException), dan nilai awalnya status TERSEDIA serta kondisi BAIK.
+- Alasan: Aturan pasti tidak meminta normalisasi, dan mengubah data diam-diam bisa mengejutkan pemanggil. Konsekuensinya "L-01" dan "l-01" dianggap kode berbeda; duplikat ditangani di katalog atau penyimpanan, bukan di `Aset`.
+- Dampak ke kode: Konstruktor Aset, setNama, setStatus, setKondisi (semua melempar IllegalArgumentException untuk input tidak valid).
+- Tes yang membuktikan: Minggu02AsetTest.menyimpanKodeDanNamaDenganNilaiAwal, kodeKosongDitolak, namaKosongDitolak, setNamaMemvalidasi, setStatusDanKondisiMemvalidasi
 
-## Asumsi lain
+## A-06: field dan validasi subclass (minggu 3)
+- Pertanyaan: Atribut mana di induk dan mana di subclass, dan di mana validasi atribut khusus ditulis?
+- Keputusan: `kode`, `nama`, `status`, dan `kondisi` ada di `Aset`. `kapasitas` di `Ruang`; `spesifikasi` dan `nomorInventaris` di `Laptop`; `laboratorium` dan `tingkatRisiko` di `AlatLab`. Konstruktor subclass memanggil `super(kode, nama)` lebih dulu, lalu memvalidasi field miliknya (kapasitas > 0; teks tidak boleh kosong; tingkat risiko tidak boleh null). Semua field subclass `final` tanpa setter.
+- Alasan: Field yang hanya relevan untuk satu jenis tidak boleh naik ke induk. Validasi induk otomatis berlaku di subclass tanpa ditulis ulang. Aturan bisnis tidak menyebut atribut ini bisa berubah.
+- Dampak ke kode: Konstruktor Ruang, Laptop, AlatLab.
+- Tes yang membuktikan: Minggu03HierarkiTest.ruangAdalahAsetDenganKapasitas, kapasitasHarusPositif, laptopMenolakDataKosong, alatLabMenolakDataKosong, validasiWarisanTetapBerlaku
 
-Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
+## A-07: multiplier denda di tiap subclass dan perilaku hari tidak valid (minggu 4)
+- Pertanyaan: Di mana multiplier jenis diterapkan, dan bagaimana hari 0 atau negatif ditangani?
+- Keputusan: Tiap subclass meng-override `hitungDenda` dan mengalikan hasil `dendaDasar` dengan multipliernya sendiri: Ruang 1x, Laptop 2x, AlatLab 4x. Hari 0 menghasilkan 0 dan hari negatif melempar IllegalArgumentException. Hasilnya bertipe `long`.
+- Alasan: Memanfaatkan polimorfisme, jadi menambah jenis aset baru tidak mengubah `Aset` dan tidak perlu `if (jenis == ...)`. `long` mencegah overflow saat hari besar dikali tarif dan multiplier. Hari negatif tidak bermakna sebagai keterlambatan.
+- Dampak ke kode: Ruang/Laptop/AlatLab.hitungDenda; tarif dasar dari `Varian.aktif().dendaPerHari` (6.000 untuk NIM berakhiran 9).
+- Tes yang membuktikan: Minggu04PolimorfismeTest.dendaRuang, dendaLaptopDuaKaliLipat, dendaAlatLabEmpatKaliLipat, nolHariBerartiNolDenda, hariNegatifDitolak
+
+## A-08: pencarian katalog (minggu 4)
+- Pertanyaan: Bagaimana `cari(kata)` mencocokkan nama, dan apa yang dikembalikan bila tidak ada hasil?
+- Keputusan: Pencocokan memakai "memuat kata" (substring) tanpa membedakan huruf besar atau kecil. Tidak ada hasil berarti daftar kosong, bukan null. `cari(kata, jenis)` sama, ditambah syarat jenis aset. Kata null belum ditangani (menghasilkan NullPointerException), dan kata kosong "" cocok dengan semua aset.
+- Alasan: Sesuai aturan pasti minggu 4. Daftar kosong lebih aman daripada null karena pemanggil tidak perlu memeriksa null. Penanganan kata null tidak diminta, jadi dicatat sebagai batasan yang diketahui.
+- Dampak ke kode: KatalogAset.cari(String), KatalogAset.cari(String, JenisAset).
+- Tes yang membuktikan: Minggu04PolimorfismeTest.overloadingCariDenganKataSaja, overloadingCariDenganKataDanJenis, cariTanpaHasilMengembalikanDaftarKosong
+
+## A-09: denda dasar dipindah ke helper dan pilihan abstract class atau interface (minggu 5)
+- Pertanyaan: Setelah `hitungDenda` menjadi abstrak, di mana hari x tarif dihitung, dan mana yang abstract class serta interface?
+- Keputusan: `Aset` menjadi abstract class dengan `hitungDenda` abstrak. Hari x tarif dipindah ke `protected long dendaDasar(int)` di `Aset`, dan dipanggil subclass. `DapatDipinjam` dan `AturanDenda` tetap interface.
+- Alasan: Method abstrak tidak bisa dipanggil lewat `super`, jadi helper menjaga validasi hari negatif dan pembacaan tarif cukup ditulis sekali. `Aset` berbagi data dan kode (hubungan "adalah"), sedangkan `DapatDipinjam` dan `AturanDenda` hanya kontrak yang `DendaFlat` dan `DendaProgresif` bisa saling tukar.
+- Dampak ke kode: Aset (abstract, dendaDasar), Ruang/Laptop/AlatLab, DendaFlat, DendaProgresif.
+- Tes yang membuktikan: Minggu05AbstraksiTest.asetMenjadiClassAbstrak, asetMengimplementasikanDapatDipinjam, dendaFlatSamaDenganHitungDendaAset
+
+## A-10: kondisi RUSAK_RINGAN masih boleh dipinjam (minggu 5)
+- Pertanyaan: Bagaimana status dan kondisi menentukan `bisaDipinjam()`?
+- Keputusan: True hanya jika status TERSEDIA dan kondisi bukan RUSAK_BERAT. RUSAK_RINGAN tetap boleh dipinjam.
+- Alasan: Ini aturan pasti nomor 2. Kerusakan ringan dianggap tidak menghalangi pemakaian, dan perbaikannya diputuskan petugas saat pengembalian.
+- Dampak ke kode: Aset.bisaDipinjam.
+- Tes yang membuktikan: Minggu05AbstraksiTest.bisaDipinjamHanyaJikaTersediaDanTidakRusakBerat
+
+## A-11: hasil urutan, pengelompokan, dan penghapusan jadwal (minggu 7)
+- Pertanyaan: Apa yang dikembalikan `semuaUrutMulai`, `perAset`, dan `hapus`?
+- Keputusan: `semuaUrutMulai` mengembalikan salinan terurut menaik menurut waktu mulai, jadi urutan penambahan di `daftar` tidak berubah. `perAset` membuat `HashMap` baru dengan kunci kode aset pada setiap pemanggilan (urutan kunci tidak dijamin). `hapus(id)` mengembalikan true bila ada yang terhapus dan false bila id tidak ditemukan; id peminjaman diasumsikan unik.
+- Alasan: Mengurutkan daftar asli akan mengubah urutan penambahan dan membuat pemanggil bisa merusak isi jadwal lewat hasil method. Kode aset adalah identitas aset (A-02), sedangkan nama bisa berubah.
+- Dampak ke kode: JadwalPeminjaman.semuaUrutMulai, perAset, hapus (memakai `removeIf`).
+- Tes yang membuktikan: Minggu07JadwalTest.semuaUrutMulaiTerurutMenaik, perAsetMengelompokkanMenurutKodeAset, hapusMenghapusBerdasarkanId; JadwalDasarTest.semuaUrutMulaiTerurutDanTidakMengubahUrutanAsli, hapusIdTidakAdaMengembalikanFalse
+
+## A-12: status yang menempati jadwal (minggu 9)
+- Pertanyaan: Apakah peminjaman berstatus DITOLAK, DIBATALKAN, atau DIKEMBALIKAN masih menempati jadwal dan memicu bentrok?
+- Keputusan: Tidak. Ketiganya dilewati dalam pemeriksaan bentrok. DIAJUKAN, DISETUJUI, DIPINJAM, dan TERLAMBAT tetap menempati jadwal.
+- Alasan: Peminjaman yang ditolak, dibatalkan, atau sudah dikembalikan tidak lagi memakai aset, jadi slot waktunya layak dipakai orang lain. DIAJUKAN tetap dihitung karena tes minggu 7 dan 9 memakai status bawaan itu dan mengharapkan bentrok, dan karena aset perlu dilindungi sejak pengajuan.
+- Dampak ke kode: JadwalPeminjaman.bentrok melewati peminjaman bila `selesaiAtauGagal(p)` bernilai true.
+- Tes yang membuktikan: KeputusanMinggu9Test.peminjamanDitolakTidakMenghalangiPengajuanBaru; Minggu07JadwalTest.tumpangTindihSebagianBentrok
+
+## A-13: kuota laptop dan kegagalan `ajukan` (minggu 9)
+- Pertanyaan: Apakah DIAJUKAN dihitung dalam kuota laptop, dan bagaimana keadaan jadwal bila `ajukan` gagal?
+- Keputusan: Kuota hanya dihitung dari peminjaman laptop berstatus DISETUJUI atau DIPINJAM milik peminjam yang sama, jadi DIAJUKAN tidak dihitung. `ajukan` memeriksa bentrok dulu, baru kuota, dan menambah ke jadwal hanya bila semua pemeriksaan lolos. Peminjam dibandingkan lewat id.
+- Alasan: Sesuai aturan pasti minggu 9. Memeriksa sebelum menambah menjaga jadwal tetap konsisten bila terjadi exception, dan pesan exception menyebut kode aset (bentrok) atau id peminjam beserta angka kuota (kuota habis).
+- Dampak ke kode: JadwalPeminjaman.ajukan, `PeminjamanBentrokException(String kodeAset)`, `KuotaHabisException(String idPeminjam, int kuota)`.
+- Tes yang membuktikan: Minggu09ExceptionTest.ajukanBentrokMelemparExceptionDanTidakMenambahkan, kuotaLaptopHabisMelemparKuotaHabisException; KeputusanMinggu9Test.diajukanTidakDihitungKuotaLaptop
+
+## A-14: perpindahan status tidak sah tidak mengubah objek (minggu 9)
+- Pertanyaan: Bagaimana `Peminjaman.ubahStatus` memperlakukan perpindahan di luar tabel yang sah?
+- Keputusan: Perpindahan hanya mengikuti tabel di `aturan-bisnis.md` (DIAJUKAN -> DISETUJUI/DITOLAK, DISETUJUI -> DIPINJAM/DIBATALKAN, DIPINJAM -> DIKEMBALIKAN/TERLAMBAT, TERLAMBAT -> DIKEMBALIKAN). Selain itu `StatusTidakSahException` dilempar dengan pesan yang menyebut status asal dan tujuan, dan dilempar sebelum status diubah.
+- Alasan: Melempar sebelum menetapkan nilai menjamin status tidak berubah saat gagal, sehingga objek tetap konsisten. Status akhir (DITOLAK, DIBATALKAN, DIKEMBALIKAN) tidak boleh berpindah lagi.
+- Dampak ke kode: Peminjaman.ubahStatus, `StatusTidakSahException(StatusPeminjaman asal, StatusPeminjaman tujuan)`.
+- Tes yang membuktikan: Minggu09ExceptionTest.perpindahanSahDiterima, perpindahanTidakSahMelemparStatusTidakSahException, statusTidakBerubahKetikaPerpindahanDitolak, pesanStatusTidakSahMenyebutAsalDanTujuan
