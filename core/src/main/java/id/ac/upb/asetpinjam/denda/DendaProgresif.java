@@ -10,20 +10,20 @@ import id.ac.upb.asetpinjam.model.Aset;
  * 0 hari = 0; tidak pernah lebih murah dari DendaFlat; tidak pernah turun saat hari bertambah.
  */
 public class DendaProgresif implements AturanDenda {
+
     private static final int BATAS_HARI = 7;
-    private static final int PERSEN_TAMBAHAN = 10;  
-    
-@Override
-public long hitung(Aset aset, int hariTerlambat) {
-    long flat = aset.hitungDenda(hariTerlambat);   // validasi hari negatif tetap dari Aset
-    if (hariTerlambat <= 0) {
-        return 0;
+    private static final int PERSEN_TAMBAHAN = 10;
+
+    @Override
+    public long hitung(Aset aset, int hariTerlambat) {
+        long flat = aset.hitungDenda(hariTerlambat); // validasi hari negatif tetap dari Aset
+        if (hariTerlambat <= 0) {
+            return 0;
+        }
+        long hariLewat = Math.max(0, hariTerlambat - BATAS_HARI);
+        return flat + (flat * hariLewat * PERSEN_TAMBAHAN) / 100;
     }
-    long hariLewat = Math.max(0, hariTerlambat - BATAS_HARI);
-    return flat + (flat * hariLewat * PERSEN_TAMBAHAN) / 100;
 }
-    }
-    
     
 
 
