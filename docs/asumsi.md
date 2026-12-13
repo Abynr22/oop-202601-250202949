@@ -117,3 +117,17 @@ Aturan ambigu lain dijawab setelah fiturnya dikerjakan di minggu berikutnya (ber
 - Alasan: Melempar sebelum menetapkan nilai menjamin status tidak berubah saat gagal, sehingga objek tetap konsisten. Status akhir (DITOLAK, DIBATALKAN, DIKEMBALIKAN) tidak boleh berpindah lagi.
 - Dampak ke kode: Peminjaman.ubahStatus, `StatusTidakSahException(StatusPeminjaman asal, StatusPeminjaman tujuan)`.
 - Tes yang membuktikan: Minggu09ExceptionTest.perpindahanSahDiterima, perpindahanTidakSahMelemparStatusTidakSahException, statusTidakBerubahKetikaPerpindahanDitolak, pesanStatusTidakSahMenyebutAsalDanTujuan
+
+## A-15: pemetaan AsetRequest ke atribut AsetFactory (minggu 12)
+- Pertanyaan: Bagaimana field permintaan (kapasitas, spesifikasi, dan seterusnya) dipetakan ke atribut `AsetFactory`, dan bagaimana nilai yang tidak diisi (null) diperlakukan?
+- Keputusan: `AsetService` memilih atribut sesuai jenis: RUANG memakai `kapasitas` (diubah ke teks), LAPTOP memakai `spesifikasi` dan `nomorInventaris`, ALAT_LAB memakai `laboratorium` dan `tingkatRisiko`. Field yang tidak diisi diteruskan sebagai null, sehingga `AsetFactory` yang menolaknya dengan `IllegalArgumentException`. Jenis null ditolak lebih dulu di service.
+- Alasan: Aturan jumlah dan validitas atribut sudah ada di `AsetFactory`, jadi service tidak mengulanginya. Meneruskan null mencegah `NullPointerException` yang tak terkendali, dan pesannya tetap jelas.
+- Dampak ke kode: `AsetService.buat` dan `AsetService.atribut`.
+- Tes yang membuktikan: `Minggu12AsetApiTest.membuatAsetMengembalikan201DanIsiAset`
+
+## A-16: pemetaan exception ke respons HTTP (minggu 12)
+- Pertanyaan: Kode HTTP apa untuk aset yang tidak ditemukan dan untuk data yang tidak valid?
+- Keputusan: `AsetTidakDitemukanException` menjadi 404 dan `IllegalArgumentException` menjadi 400, keduanya dalam bentuk `KesalahanApi` (`status`, `pesan`, `kesalahan` kosong). Duplikat kode (409) dan validasi `@Valid` ditunda ke minggu 13.
+- Alasan: Controller tidak boleh berisi logika bisnis dan tidak menangkap exception sendiri, jadi pemetaan dipusatkan di `GlobalExceptionHandler`. Hasilnya bentuk error seragam di semua endpoint.
+- Dampak ke kode: `GlobalExceptionHandler.tidakDitemukan` dan `permintaanTidakValid`.
+- Tes yang membuktikan: `Minggu12AsetApiTest.asetTidakAdaMengembalikan404`, `menghapusAsetYangTidakAdaMengembalikan404`
