@@ -1,5 +1,7 @@
 package id.ac.upb.asetpinjam.api.aset;
 
+import id.ac.upb.asetpinjam.api.umum.Halaman;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,14 +11,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Minggu 12. Kontrak HTTP:
- * POST   /api/aset         -> 201 + AsetResponse
- * GET    /api/aset         -> 200 + daftar AsetResponse
- * GET    /api/aset/{kode}  -> 200 + AsetResponse, atau 404
- * DELETE /api/aset/{kode}  -> 204, atau 404
+ * Minggu 12-13. Kontrak HTTP:
+ * POST   /api/aset                 -> 201 + AsetResponse (400 bila tidak valid, 409 bila kode sudah ada)
+ * GET    /api/aset                 -> 200 + daftar AsetResponse
+ * GET    /api/aset/halaman/{nomor} -> 200 + Halaman berisi AsetResponse (ukuran lewat ?ukuran=, bawaan 10)
+ * GET    /api/aset/{kode}          -> 200 + AsetResponse, atau 404
+ * DELETE /api/aset/{kode}          -> 204, atau 404
  * Controller TIDAK berisi logika bisnis; panggil AsetService.
  */
 @RestController
@@ -30,13 +34,19 @@ public class AsetController {
     }
 
     @PostMapping
-    public ResponseEntity<AsetResponse> buat(@RequestBody AsetRequest permintaan) {
+    public ResponseEntity<AsetResponse> buat(@Valid @RequestBody AsetRequest permintaan) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.buat(permintaan));
     }
 
     @GetMapping
     public List<AsetResponse> semua() {
         return service.semua();
+    }
+
+    @GetMapping("/halaman/{nomor}")
+    public Halaman<AsetResponse> halaman(@PathVariable int nomor,
+                                         @RequestParam(defaultValue = "10") int ukuran) {
+        return service.halaman(nomor, ukuran);
     }
 
     @GetMapping("/{kode}")

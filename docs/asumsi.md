@@ -131,3 +131,31 @@ Aturan ambigu lain dijawab setelah fiturnya dikerjakan di minggu berikutnya (ber
 - Alasan: Controller tidak boleh berisi logika bisnis dan tidak menangkap exception sendiri, jadi pemetaan dipusatkan di `GlobalExceptionHandler`. Hasilnya bentuk error seragam di semua endpoint.
 - Dampak ke kode: `GlobalExceptionHandler.tidakDitemukan` dan `permintaanTidakValid`.
 - Tes yang membuktikan: `Minggu12AsetApiTest.asetTidakAdaMengembalikan404`, `menghapusAsetYangTidakAdaMengembalikan404`
+
+## A-17: anotasi validasi hanya untuk field yang selalu wajib (minggu 13)
+- Pertanyaan: Anotasi validasi mana yang dipakai untuk atribut yang bergantung pada jenis aset?
+- Keputusan: Hanya `jenis` (`@NotNull`), `kode`, dan `nama` (`@NotBlank`) yang diberi anotasi di `AsetRequest`. Atribut yang bergantung jenis (`kapasitas`, `spesifikasi`, `nomorInventaris`, `laboratorium`, `tingkatRisiko`) tidak diberi anotasi, dan aturannya tetap dijaga oleh `AsetFactory` dan konstruktor model.
+- Alasan: Anotasi bersifat statis dan tidak tahu jenis mana yang dipilih, jadi `@NotNull` pada `kapasitas` akan menolak permintaan LAPTOP yang sah. Menjaga aturan atribut di satu tempat (factory dan model) mencegah aturan yang sama ditulis dua kali dan bisa berbeda. Pelanggaran dilaporkan sebagai `IllegalArgumentException` lalu dipetakan menjadi 400 dengan `pesan`.
+- Dampak ke kode: `AsetRequest` (anotasi), `AsetController.buat` (`@Valid`), `GlobalExceptionHandler.validasiGagal` dan `aturanDomainDilanggar`.
+- Tes yang membuktikan: `Minggu13LanjutanApiTest.kodeKosongDitolakDenganPesanPerField`, `jenisKosongDitolakDenganPesanPerField`, `aturanDomainYangDilanggarMenjadi400`
+
+## A-18: kode ganda ditolak dengan 409 dan tidak menimpa (minggu 13)
+- Pertanyaan: Apa yang terjadi bila aset dengan kode yang sudah ada dibuat lagi, dan mana yang diperiksa lebih dulu, kode ganda atau data tidak valid?
+- Keputusan: Kode ganda melempar `AsetSudahAdaException` yang dipetakan menjadi 409, dan data yang sudah ada tidak berubah. Data tidak valid diperiksa lebih dulu, jadi permintaan yang tidak valid selalu mendapat 400 walaupun kodenya ganda.
+- Alasan: Di minggu 12 repository memakai `Map.put`, sehingga kode yang sama diam-diam menimpa data lama. Itu berbahaya, jadi sekarang dicegah di service. Memeriksa validitas lebih dulu membuat pesan error lebih berguna untuk pemanggil, karena data yang rusak tidak perlu dibandingkan dengan data yang ada.
+- Dampak ke kode: `AsetService.buat` (membuat objek lewat `AsetFactory`, memeriksa `cariByKode`, baru `simpan`), `GlobalExceptionHandler.sudahAda`.
+- Tes yang membuktikan: `Minggu13LanjutanApiTest.kodeGandaMenjadi409`
+
+## A-19: bentuk respons kesalahan seragam (minggu 13)
+- Pertanyaan: Bagaimana bentuk respons untuk semua jenis kesalahan, dan bagaimana mengatasi JSON yang rusak atau nilai enum yang tidak dikenal?
+- Keputusan: Semua kesalahan memakai bentuk `KesalahanApi` (`status`, `pesan`, `kesalahan`). Kode status: 404 tidak ditemukan, 409 kode ganda, 400 untuk validasi gagal (kolom `kesalahan` berisi pesan per field), aturan domain dilanggar, dan isi JSON yang tidak dapat dibaca (mis. `"jenis":"XYZ"`).
+- Alasan: Pemanggil API cukup membaca satu bentuk JSON untuk semua kegagalan. Menangani JSON yang tidak terbaca di handler yang sama mencegah respons bawaan Spring yang bentuknya berbeda.
+- Dampak ke kode: `GlobalExceptionHandler` (lima handler), `KesalahanApi`.
+- Tes yang membuktikan: `Minggu13LanjutanApiTest.asetTidakDitemukanPunyaBentukKesalahanSeragam`, `kodeGandaMenjadi409`
+
+## A-20: laporan dan pembungkus halaman generik (minggu 13)
+- Pertanyaan: Bagaimana laporan per jenis diurutkan dan apakah jenis tanpa aset ditampilkan? Bagaimana aturan halaman?
+- Keputusan: `GET /api/laporan/aset-per-jenis` memakai stream `groupingBy` dan `counting` dengan `TreeMap`, sehingga kunci terurut alfabet dan jenis tanpa aset tidak muncul. `Halaman<T>` memakai nomor halaman mulai dari 0 dan ukuran lebih dari 0 (nilai lain melempar `IllegalArgumentException`, jadi 400). Nomor halaman yang melewati data mengembalikan isi kosong, bukan error.
+- Alasan: `TreeMap` membuat keluaran stabil untuk dibaca dan diuji. `Halaman<T>` dibuat generik supaya satu kelas dan satu method pembagi halaman bisa dipakai ulang untuk tipe data apa pun (aset sekarang, peminjaman nanti) tanpa cast dan tanpa menulis ulang logikanya.
+- Dampak ke kode: `LaporanController.asetPerJenis`, `Halaman.dari`, `AsetService.halaman`, `AsetController.halaman`.
+- Tes yang membuktikan: `Minggu13LanjutanApiTest.laporanAsetPerJenisMemakaiStream`
